@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:17.4
+        env:
+          POSTGRES_USER: retail
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: iowa_retail
+        ports:
+          - 5434:5432
+        options: >-
+          --health-cmd "pg_isready -U retail -d iowa_retail"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5434"
+      POSTGRES_USER: retail
+      POSTGRES_PASSWORD: ci_only_password
+      POSTGRES_DB: iowa_retail
+      AI_READER_PASSWORD: ci_only_reader_password
+      PGPASSWORD: ci_only_password
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Install packages
+        run: pip install -r requirements.txt
+
+      - name: Unit tests (cleaning rules + AI safety rules)
+        run: pytest -v tests/test_load_postgres.py tests/test_ask_guardrails.py
+
+      - name: Make sample data (no internet, no keys)
+        run: python src/make_sample_data.py
+
+      - name: Load bronze into Postgres
+        run: python src/load_postgres.py
+
+      - name: dbt build (models + data tests)
+        run: dbt build --project-dir dbt --profiles-dir dbt
+
+      - name: Create the read-only AI user
+        run: psql -h localhost -p 5434 -U retail -d iowa_retail -v ON_ERROR_STOP=1 -v pw="$AI_READER_PASSWORD" -f sql/security/01_ai_reader.sql
+
+      - name: Run the 12 analysis queries
+        run: python src/run_analysis.py
+
+      - name: All tests (pipeline checks included, AI golden tests skip without Ollama)
+        run: pytest -v
