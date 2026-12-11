@@ -9,3 +9,4 @@ azure-storage-blob==12.24.1
 dbt-core==1.9.1
 dbt-postgres==1.9.0
 python-dotenv[cli]==1.0.1
+mcp==1.26.0
