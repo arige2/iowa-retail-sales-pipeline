@@ -55,7 +55,7 @@ Query: [`03_category_share_by_region.sql`](../sql/analysis/03_category_share_by_
 
 ## 04 inventory risk reorder gaps
 
-Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_reorder_gaps.sql) · 15 rows · 7.5s
+Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_reorder_gaps.sql) · 15 rows · 7.7s
 
 | store_name | store_city | item_name | orders | usual_gap_days | days_since_last_order | times_usual_gap |
 |---|---|---|---|---|---|---|
@@ -77,7 +77,7 @@ Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_
 
 ## 05 inventory risk summary
 
-Query: [`05_inventory_risk_summary.sql`](../sql/analysis/05_inventory_risk_summary.sql) · 10 rows · 6.8s
+Query: [`05_inventory_risk_summary.sql`](../sql/analysis/05_inventory_risk_summary.sql) · 10 rows · 6.9s
 
 | county_name | regular_pairs | at_risk_pairs | at_risk_pct |
 |---|---|---|---|
@@ -155,7 +155,7 @@ Query: [`08_monthly_trend_moving_avg.sql`](../sql/analysis/08_monthly_trend_movi
 
 ## 09 day of week pattern
 
-Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql) · 7 rows · 10.1s
+Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql) · 7 rows · 10.2s
 
 | day_of_week | day_name | days | avg_dollars_per_day | avg_invoices_per_day | share_of_sales_pct |
 |---|---|---|---|---|---|
@@ -169,7 +169,7 @@ Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql
 
 ## 10 weather effect
 
-Query: [`10_weather_effect.sql`](../sql/analysis/10_weather_effect.sql) · 2 rows · 0.3s
+Query: [`10_weather_effect.sql`](../sql/analysis/10_weather_effect.sql) · 2 rows · 0.4s
 
 | day_type | county_days | avg_dollars_per_county_day |
 |---|---|---|
