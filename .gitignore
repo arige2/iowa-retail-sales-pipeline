@@ -224,3 +224,5 @@ __marimo__/
 data/
 dbt/target/
 dbt/logs/
+.venv-airflow/
+airflow/

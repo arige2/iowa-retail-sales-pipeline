@@ -21,7 +21,7 @@ Query: [`01_county_sales_per_person.sql`](../sql/analysis/01_county_sales_per_pe
 
 ## 02 county yoy growth
 
-Query: [`02_county_yoy_growth.sql`](../sql/analysis/02_county_yoy_growth.sql) · 10 rows · 0.5s
+Query: [`02_county_yoy_growth.sql`](../sql/analysis/02_county_yoy_growth.sql) · 10 rows · 0.6s
 
 | county_name | aug24_mar25 | aug25_mar26 | growth_pct |
 |---|---|---|---|
@@ -38,7 +38,7 @@ Query: [`02_county_yoy_growth.sql`](../sql/analysis/02_county_yoy_growth.sql) ·
 
 ## 03 category share by region
 
-Query: [`03_category_share_by_region.sql`](../sql/analysis/03_category_share_by_region.sql) · 10 rows · 0.7s
+Query: [`03_category_share_by_region.sql`](../sql/analysis/03_category_share_by_region.sql) · 10 rows · 2.1s
 
 | county_name | top_category | dollars | share_pct |
 |---|---|---|---|
@@ -55,7 +55,7 @@ Query: [`03_category_share_by_region.sql`](../sql/analysis/03_category_share_by_
 
 ## 04 inventory risk reorder gaps
 
-Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_reorder_gaps.sql) · 15 rows · 7.7s
+Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_reorder_gaps.sql) · 15 rows · 6.4s
 
 | store_name | store_city | item_name | orders | usual_gap_days | days_since_last_order | times_usual_gap |
 |---|---|---|---|---|---|---|
@@ -77,7 +77,7 @@ Query: [`04_inventory_risk_reorder_gaps.sql`](../sql/analysis/04_inventory_risk_
 
 ## 05 inventory risk summary
 
-Query: [`05_inventory_risk_summary.sql`](../sql/analysis/05_inventory_risk_summary.sql) · 10 rows · 6.9s
+Query: [`05_inventory_risk_summary.sql`](../sql/analysis/05_inventory_risk_summary.sql) · 10 rows · 6.2s
 
 | county_name | regular_pairs | at_risk_pairs | at_risk_pct |
 |---|---|---|---|
@@ -94,7 +94,7 @@ Query: [`05_inventory_risk_summary.sql`](../sql/analysis/05_inventory_risk_summa
 
 ## 06 demand volatility
 
-Query: [`06_demand_volatility.sql`](../sql/analysis/06_demand_volatility.sql) · 10 rows · 0.6s
+Query: [`06_demand_volatility.sql`](../sql/analysis/06_demand_volatility.sql) · 10 rows · 2.6s
 
 | category_name | weeks | avg_weekly_bottles | stddev_bottles | coeff_of_variation |
 |---|---|---|---|---|
@@ -105,13 +105,13 @@ Query: [`06_demand_volatility.sql`](../sql/analysis/06_demand_volatility.sql) ·
 | IMPORTED DISTILLED SPIRIT SPECIALTY | 88 | 7285 | 2461 | 0.34 |
 | SINGLE MALT SCOTCH | 88 | 1063 | 348 | 0.33 |
 | IRISH WHISKIES | 88 | 6377 | 1929 | 0.30 |
-| SPICED RUM | 88 | 25368 | 7348 | 0.29 |
 | IMPORTED FLAVORED VODKA | 88 | 4258 | 1252 | 0.29 |
-| STRAIGHT RYE WHISKIES | 88 | 2043 | 529 | 0.26 |
+| SPICED RUM | 88 | 25368 | 7348 | 0.29 |
+| COCKTAILS/RTD | 88 | 13505 | 3473 | 0.26 |
 
 ## 07 vendor concentration
 
-Query: [`07_vendor_concentration.sql`](../sql/analysis/07_vendor_concentration.sql) · 10 rows · 0.5s
+Query: [`07_vendor_concentration.sql`](../sql/analysis/07_vendor_concentration.sql) · 10 rows · 2.0s
 
 | category_name | category_dollars | vendors | top_vendor | top_vendor_share_pct | hhi |
 |---|---|---|---|---|---|
@@ -128,7 +128,7 @@ Query: [`07_vendor_concentration.sql`](../sql/analysis/07_vendor_concentration.s
 
 ## 08 monthly trend moving avg
 
-Query: [`08_monthly_trend_moving_avg.sql`](../sql/analysis/08_monthly_trend_moving_avg.sql) · 20 rows · 0.5s
+Query: [`08_monthly_trend_moving_avg.sql`](../sql/analysis/08_monthly_trend_moving_avg.sql) · 20 rows · 0.6s
 
 | year_month | sales_m | mom_change_pct | moving_avg_3m_m | running_total_m |
 |---|---|---|---|---|
@@ -155,7 +155,7 @@ Query: [`08_monthly_trend_moving_avg.sql`](../sql/analysis/08_monthly_trend_movi
 
 ## 09 day of week pattern
 
-Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql) · 7 rows · 10.2s
+Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql) · 7 rows · 9.9s
 
 | day_of_week | day_name | days | avg_dollars_per_day | avg_invoices_per_day | share_of_sales_pct |
 |---|---|---|---|---|---|
@@ -169,7 +169,7 @@ Query: [`09_day_of_week_pattern.sql`](../sql/analysis/09_day_of_week_pattern.sql
 
 ## 10 weather effect
 
-Query: [`10_weather_effect.sql`](../sql/analysis/10_weather_effect.sql) · 2 rows · 0.4s
+Query: [`10_weather_effect.sql`](../sql/analysis/10_weather_effect.sql) · 2 rows · 0.5s
 
 | day_type | county_days | avg_dollars_per_county_day |
 |---|---|---|
@@ -178,7 +178,7 @@ Query: [`10_weather_effect.sql`](../sql/analysis/10_weather_effect.sql) · 2 row
 
 ## 11 category margin
 
-Query: [`11_category_margin.sql`](../sql/analysis/11_category_margin.sql) · 10 rows · 0.3s
+Query: [`11_category_margin.sql`](../sql/analysis/11_category_margin.sql) · 10 rows · 0.9s
 
 | category_name | sales_dollars | gross_profit | margin_pct | profit_rank |
 |---|---|---|---|---|
@@ -195,7 +195,7 @@ Query: [`11_category_margin.sql`](../sql/analysis/11_category_margin.sql) · 10 
 
 ## 12 pareto items
 
-Query: [`12_pareto_items.sql`](../sql/analysis/12_pareto_items.sql) · 1 rows · 0.2s
+Query: [`12_pareto_items.sql`](../sql/analysis/12_pareto_items.sql) · 1 rows · 0.3s
 
 | items_for_50pct | items_for_80pct | total_items | pct_of_items_for_80pct |
 |---|---|---|---|
