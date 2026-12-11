@@ -1,0 +1,44 @@
+version: 2
+
+models:
+  - name: dim_date
+    columns:
+      - name: date_day
+        tests: [unique, not_null]
+  - name: dim_county
+    columns:
+      - name: county_fips
+        tests: [unique, not_null]
+  - name: dim_store
+    columns:
+      - name: store_no
+        tests: [unique, not_null]
+      - name: county_fips
+        tests:
+          - relationships: {to: ref('dim_county'), field: county_fips}
+  - name: dim_product
+    columns:
+      - name: item_no
+        tests: [unique, not_null]
+  - name: fct_sales
+    description: Gold fact table, one row per invoice line
+    columns:
+      - name: sale_id
+        tests: [unique, not_null]
+      - name: sale_date
+        tests:
+          - not_null
+          - relationships: {to: ref('dim_date'), field: date_day}
+      - name: store_no
+        tests:
+          - relationships: {to: ref('dim_store'), field: store_no}
+      - name: item_no
+        tests:
+          - relationships: {to: ref('dim_product'), field: item_no}
+      - name: county_fips
+        tests:
+          - relationships: {to: ref('dim_county'), field: county_fips}
+  - name: agg_county_month
+    columns:
+      - name: county_fips
+        tests: [not_null]

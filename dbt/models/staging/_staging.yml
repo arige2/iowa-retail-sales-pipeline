@@ -1,0 +1,20 @@
+version: 2
+
+models:
+  - name: stg_sales
+    description: Silver sales lines with cleaned text and filled-in county
+    columns:
+      - name: sale_id
+        tests: [unique, not_null]
+      - name: county_fips
+        tests: [not_null]
+      - name: sales_bottles
+        tests: [not_null]
+  - name: stg_counties
+    columns:
+      - name: county_fips
+        tests: [unique, not_null]
+  - name: stg_weather
+    columns:
+      - name: weather_date
+        tests: [not_null]

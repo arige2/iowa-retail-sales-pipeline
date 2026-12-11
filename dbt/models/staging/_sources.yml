@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Tables loaded by the Python scripts in src/
+    schema: raw
+    tables:
+      - name: iowa_sales
+        description: One row per invoice line, already de-duplicated and validated by src/load_postgres.py
+        columns:
+          - name: invoice_id
+            tests: [not_null]
+          - name: item_no
+            tests: [not_null]
+          - name: ordered_on
+            tests: [not_null]
+      - name: county_ref
+        description: Iowa counties with center point (TIGERweb) and population (Census ACS)
+        columns:
+          - name: county_fips
+            tests: [unique, not_null]
+      - name: weather_daily
+        description: Daily weather per county from Open-Meteo
+      - name: load_audit
+        description: One row per loaded month with duplicate and reject counts
