@@ -4,18 +4,21 @@ Ingestion uses REST APIs; serving uses GraphQL, so each chart asks for exactly t
 in one request. It connects as the read-only ai_reader user, so the API can never change data.
 
 Run:   uvicorn api:app --app-dir src --port 8000
-Try:   http://localhost:8000/graphql  (GraphiQL playground in the browser)
+Open:  http://localhost:8000/          (web dashboard, web/index.html)
+Try:   http://localhost:8000/graphql   (GraphiQL playground in the browser)
 """
 import os
 from datetime import date
 from decimal import Decimal
 from functools import lru_cache
+from pathlib import Path
 from typing import Optional
 
 import psycopg
 import strawberry
 from dotenv import find_dotenv, load_dotenv
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 from psycopg.rows import dict_row
 from strawberry.fastapi import GraphQLRouter
 
@@ -170,21 +173,10 @@ class Query:
     @strawberry.field(description="Store + item pairs that usually reorder often but have gone quiet (possible stockout).")
     def inventory_risk(self, limit: int = 15) -> list[InventoryRisk]:
         rows = fetch(
-            """with as_of as (select max(sale_date) as d from marts.fct_sales),
-               orders as (select distinct store_no, item_no, sale_date from marts.fct_sales where not is_return),
-               gaps as (select store_no, item_no, sale_date,
-                               sale_date - lag(sale_date) over (partition by store_no, item_no order by sale_date) as gap
-                        from orders),
-               pattern as (select store_no, item_no, count(*) as orders, avg(gap) as avg_gap, max(sale_date) as last_order
-                           from gaps group by 1, 2 having count(*) >= 6)
-               select s.store_name, s.store_city, p.item_name, round(pt.avg_gap, 1) as usual_gap_days,
-                      a.d - pt.last_order as days_since_last_order,
-                      round((a.d - pt.last_order) / pt.avg_gap, 1) as times_usual_gap
-               from pattern pt cross join as_of a
-               join marts.dim_store s using (store_no)
-               join marts.dim_product p using (item_no)
-               where a.d - pt.last_order > 3 * pt.avg_gap and a.d - pt.last_order <= 90 and pt.avg_gap <= 14
-               order by pt.orders desc, times_usual_gap desc
+            """select store_name, store_city, item_name, usual_gap_days,
+                      days_quiet as days_since_last_order, times_usual_gap
+               from marts.inventory_risk
+               order by orders desc, times_usual_gap desc
                limit %s""",
             (min(limit, 100),),
         )
@@ -198,6 +190,15 @@ schema = strawberry.Schema(query=Query)
 
 app = FastAPI(title="Iowa retail sales API")
 app.include_router(GraphQLRouter(schema), prefix="/graphql")
+
+
+DASHBOARD = Path(__file__).resolve().parents[1] / "web" / "index.html"
+
+
+@app.get("/", include_in_schema=False)
+def dashboard() -> FileResponse:
+    """The web dashboard: one HTML page that reads everything from /graphql."""
+    return FileResponse(DASHBOARD)
 
 
 @app.get("/health")

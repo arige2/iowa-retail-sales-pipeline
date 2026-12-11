@@ -66,3 +66,10 @@ def test_inventory_risk_runs(client):
 def test_api_cannot_write(client):
     with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
         api.fetch("delete from marts.dim_county")
+
+
+def test_dashboard_page_is_served(client):
+    resp = client.get("/")
+    assert resp.status_code == 200
+    assert "text/html" in resp.headers["content-type"]
+    assert "/graphql" in resp.text

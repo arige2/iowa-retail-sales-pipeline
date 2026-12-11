@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Iowa Liquor Sales dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.min.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f6f6f4;
+    --surface-1: #ffffff;
+    --border: #e4e4e0;
+    --grid: #ececea;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --series-1: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    .viz-root {
+      color-scheme: dark;
+      --page: #111111;
+      --surface-1: #191919;
+      --border: #2c2c2c;
+      --grid: #262626;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --series-1: #338ced;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 28px; }
+  header { max-width: 1200px; margin: 0 auto 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  .sub { color: var(--text-secondary); font-size: 14px; margin: 0; }
+  .grid { max-width: 1200px; margin: 0 auto; display: grid; gap: 16px; grid-template-columns: repeat(4, 1fr); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
+  .wide { grid-column: span 2; }
+  .full { grid-column: 1 / -1; }
+  .tile-label { color: var(--text-secondary); font-size: 13px; }
+  .tile-value { font-size: 28px; font-weight: 600; margin-top: 6px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 2px; }
+  .card .note { color: var(--text-secondary); font-size: 12px; margin: 0 0 12px; }
+  .chart { position: relative; height: 300px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--text-secondary); font-weight: 500; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--grid); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  #error { display: none; max-width: 1200px; margin: 0 auto 16px; padding: 12px 16px; border-radius: 8px;
+           border: 1px solid var(--border); background: var(--surface-1); }
+  footer { max-width: 1200px; margin: 20px auto 0; color: var(--text-secondary); font-size: 12px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } }
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <header>
+    <h1>Iowa liquor sales</h1>
+    <p class="sub">What Class E stores ordered from the state, Aug 2024 – Mar 2026. Served live from the GraphQL API at <code>/graphql</code>.</p>
+  </header>
+
+  <div id="error" role="alert"></div>
+
+  <main class="grid">
+    <section class="card"><div class="tile-label">Total sales</div><div class="tile-value" id="kpi-sales">–</div></section>
+    <section class="card"><div class="tile-label">Bottles</div><div class="tile-value" id="kpi-bottles">–</div></section>
+    <section class="card"><div class="tile-label">Active stores</div><div class="tile-value" id="kpi-stores">–</div></section>
+    <section class="card"><div class="tile-label">Date range</div><div class="tile-value" id="kpi-range" style="font-size:18px;white-space:nowrap">–</div></section>
+
+    <section class="card full">
+      <h2>Monthly sales</h2>
+      <p class="note">Millions of dollars per month. Stores stock up in October and buy little in January.</p>
+      <div class="chart"><canvas id="monthly" aria-label="Line chart of monthly sales in millions of dollars"></canvas></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Top counties by sales per person, 2025</h2>
+      <p class="note">Dollars per resident. Tourist lake counties rank high.</p>
+      <div class="chart"><canvas id="counties" aria-label="Bar chart of the top 10 counties by sales per person in 2025"></canvas></div>
+    </section>
+
+    <section class="card wide">
+      <h2>Top categories by sales</h2>
+      <p class="note">Millions of dollars, all months.</p>
+      <div class="chart"><canvas id="categories" aria-label="Bar chart of the top 10 liquor categories by sales"></canvas></div>
+    </section>
+
+    <section class="card full">
+      <h2>Inventory risk: regular orders that went quiet</h2>
+      <p class="note">Store + product pairs silent for more than 3× their usual reorder gap (last 90 days). Possible stockout or dropped product.</p>
+      <table>
+        <thead><tr><th>Store</th><th>City</th><th>Product</th><th class="num">Usual gap (days)</th><th class="num">Days quiet</th><th class="num">× usual gap</th></tr></thead>
+        <tbody id="risk"><tr><td colspan="6">Loading…</td></tr></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>One GraphQL request feeds this whole page. Source: Iowa Data Hub liquor sales, Census ACS 2023, Open-Meteo.</footer>
+</div>
+
+<script>
+const QUERY = `{
+  kpis { totalSales totalBottles stores firstDate lastDate }
+  monthlySales { yearMonth salesDollars momChangePct }
+  counties(year: 2025, perPerson: true, limit: 10) { countyName dollarsPerPerson salesDollars }
+  topCategories(limit: 10) { categoryName salesDollars sharePct }
+  inventoryRisk(limit: 10) { storeName storeCity itemName usualGapDays daysSinceLastOrder timesUsualGap }
+}`;
+
+const css = (name) => getComputedStyle(document.querySelector(".viz-root")).getPropertyValue(name).trim();
+const money = (v) => v >= 1e6 ? `$${(v / 1e6).toFixed(1)}M` : `$${Math.round(v).toLocaleString()}`;
+const compact = (v) => v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v.toLocaleString();
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+function baseOptions(horizontal) {
+  const grid = () => ({ color: css("--grid"), lineWidth: 1, drawTicks: false });
+  const ticks = () => ({ color: css("--text-secondary"), padding: 6 });
+  return {
+    responsive: true, maintainAspectRatio: false, indexAxis: horizontal ? "y" : "x",
+    plugins: { legend: { display: false },
+               tooltip: { backgroundColor: css("--surface-1"), titleColor: css("--text-primary"),
+                          bodyColor: css("--text-primary"), borderColor: css("--border"), borderWidth: 1,
+                          padding: 10, displayColors: false } },
+    scales: { x: { grid: horizontal ? grid() : { display: false }, ticks: ticks(), border: { display: false } },
+              y: { grid: horizontal ? { display: false } : grid(), ticks: ticks(), border: { display: false } } },
+  };
+}
+
+function bars(id, labels, values, label) {
+  const opts = baseOptions(true);
+  opts.plugins.tooltip.callbacks = { label: (c) => label(c.parsed.x) };
+  opts.scales.x.ticks.callback = (v) => label(v);
+  new Chart(document.getElementById(id), {
+    type: "bar",
+    data: { labels, datasets: [{ data: values, backgroundColor: css("--series-1"),
+            maxBarThickness: 24, borderRadius: 4, borderSkipped: "start" }] },
+    options: opts,
+  });
+}
+
+async function load() {
+  const resp = await fetch("/graphql", { method: "POST", headers: { "Content-Type": "application/json" },
+                                         body: JSON.stringify({ query: QUERY }) });
+  const body = await resp.json();
+  if (body.errors) throw new Error(body.errors.map((e) => e.message).join("; "));
+  const d = body.data;
+
+  document.getElementById("kpi-sales").textContent = money(d.kpis.totalSales);
+  document.getElementById("kpi-bottles").textContent = compact(d.kpis.totalBottles);
+  document.getElementById("kpi-stores").textContent = d.kpis.stores.toLocaleString();
+  document.getElementById("kpi-range").textContent = `${d.kpis.firstDate.slice(0, 7)} → ${d.kpis.lastDate.slice(0, 7)}`;
+
+  const monthlyOpts = baseOptions(false);
+  monthlyOpts.plugins.tooltip.callbacks = {
+    label: (c) => {
+      const m = d.monthlySales[c.dataIndex];
+      const change = m.momChangePct == null ? "" : ` (${m.momChangePct > 0 ? "+" : ""}${m.momChangePct}% vs last month)`;
+      return `${money(m.salesDollars)}${change}`;
+    },
+  };
+  monthlyOpts.scales.y.ticks.callback = (v) => `$${v}M`;
+  monthlyOpts.scales.y.beginAtZero = true;
+  monthlyOpts.interaction = { mode: "index", intersect: false };
+  new Chart(document.getElementById("monthly"), {
+    type: "line",
+    data: { labels: d.monthlySales.map((m) => m.yearMonth),
+            datasets: [{ data: d.monthlySales.map((m) => +(m.salesDollars / 1e6).toFixed(2)),
+                         borderColor: css("--series-1"), borderWidth: 2, borderJoinStyle: "round", borderCapStyle: "round",
+                         pointRadius: 4, pointHoverRadius: 6, pointBackgroundColor: css("--series-1"),
+                         pointBorderColor: css("--surface-1"), pointBorderWidth: 2, tension: 0 }] },
+    options: monthlyOpts,
+  });
+
+  bars("counties", d.counties.map((c) => c.countyName), d.counties.map((c) => c.dollarsPerPerson),
+       (v) => `$${Number(v).toFixed(0)}`);
+  bars("categories", d.topCategories.map((c) => c.categoryName),
+       d.topCategories.map((c) => +(c.salesDollars / 1e6).toFixed(1)), (v) => `$${v}M`);
+
+  document.getElementById("risk").innerHTML = d.inventoryRisk.length
+    ? d.inventoryRisk.map((r) => `<tr><td>${esc(r.storeName)}</td><td>${esc(r.storeCity)}</td><td>${esc(r.itemName)}</td>
+        <td class="num">${r.usualGapDays}</td><td class="num">${r.daysSinceLastOrder}</td><td class="num">${r.timesUsualGap}×</td></tr>`).join("")
+    : `<tr><td colspan="6">No store + product pairs at risk.</td></tr>`;
+}
+
+load().catch((err) => {
+  const box = document.getElementById("error");
+  box.style.display = "block";
+  box.textContent = `Could not load data from the API: ${err.message}`;
+});
+</script>
+</body>
+</html>
